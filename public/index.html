@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf6ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Daily Checklist · Desserts by Clément</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <!-- 1. Which shop is this device at? -->
+  <section id="screen-setup" class="wrap hidden">
+    <div class="brand">
+      <div class="mark">Desserts by Clément</div>
+      <div class="sub">Daily checklist</div>
+    </div>
+    <div class="card stack">
+      <h2>Which shop is this device at?</h2>
+      <p class="muted small">You only need to choose this once on each phone or tablet.</p>
+      <div id="setup-locations" class="stack"></div>
+    </div>
+  </section>
+
+  <!-- 2. Shift + PIN -->
+  <section id="screen-login" class="wrap hidden">
+    <div class="brand">
+      <div class="mark">Desserts by Clément</div>
+      <div class="sub"><span id="login-shop"></span> · <span id="login-date"></span></div>
+    </div>
+    <div class="card">
+      <div class="segmented" id="login-shift">
+        <button data-shift="morning">☀️ Morning</button>
+        <button data-shift="closing">🌙 Closing</button>
+      </div>
+      <p class="muted" style="text-align:center;margin:18px 0 0">Enter your PIN</p>
+      <div class="pin-dots" id="pin-dots"><span></span><span></span><span></span><span></span></div>
+      <div class="pinpad" id="pinpad"></div>
+      <div class="error" id="login-error" style="text-align:center;margin-top:10px"></div>
+    </div>
+    <p style="text-align:center"><button class="btn-ghost small" id="change-shop">Change shop</button></p>
+  </section>
+
+  <!-- 3. Checklist -->
+  <section id="screen-list" class="hidden">
+    <header class="bar">
+      <div class="wrap">
+        <div class="row between">
+          <div>
+            <h2 id="list-title"></h2>
+            <div class="muted small" id="list-sub"></div>
+          </div>
+          <button class="btn-ghost" id="logout">Log out</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="progress grow" id="progress"><div style="width:0"></div></div>
+          <strong id="progress-text" class="small"></strong>
+        </div>
+      </div>
+    </header>
+    <main class="wrap stack" id="tasks"></main>
+    <div class="wrap" style="padding-bottom:40px">
+      <button class="btn-block" id="switch-shift"></button>
+    </div>
+  </section>
+
+  <input type="file" id="photo-input" accept="image/*" capture="environment" class="hidden">
+  <script src="/common.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

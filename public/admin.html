@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · Daily Checklist · Desserts by Clément</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <section id="admin-login" class="wrap hidden" style="max-width:420px">
+    <div class="brand">
+      <div class="mark">Desserts by Clément</div>
+      <div class="sub">Checklist admin</div>
+    </div>
+    <form class="card stack" id="login-form">
+      <label class="field"><span>Admin password</span><input type="password" id="admin-pw" autocomplete="current-password" required></label>
+      <button class="btn-primary btn-block">Log in</button>
+      <div class="error" id="admin-error"></div>
+    </form>
+  </section>
+
+  <section id="admin-app" class="hidden">
+    <header class="bar">
+      <div class="wrap wide row between wrap-row">
+        <div class="row">
+          <h2>Daily Checklist</h2>
+          <span class="muted small">Desserts by Clément</span>
+        </div>
+        <nav class="tabs" id="tabs">
+          <button data-tab="report" class="on">Daily report</button>
+          <button data-tab="tasks">Tasks</button>
+          <button data-tab="staff">Staff</button>
+          <button data-tab="shops">Shops</button>
+          <button id="admin-logout" class="btn-ghost">Log out</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap wide">
+      <!-- Daily report / archive -->
+      <div id="tab-report" class="stack">
+        <div class="row wrap-row between">
+          <div class="row wrap-row">
+            <button id="day-prev" aria-label="Previous day">‹</button>
+            <input type="date" id="day-date" style="width:auto">
+            <button id="day-next" aria-label="Next day">›</button>
+            <button id="day-today">Today</button>
+          </div>
+          <div class="row">
+            <select id="day-filter" style="width:auto">
+              <option value="all">All tasks</option>
+              <option value="missing">Missing only</option>
+            </select>
+            <button id="day-refresh">↻ Refresh</button>
+          </div>
+        </div>
+        <h1 id="day-title"></h1>
+        <div class="summary" id="day-summary"></div>
+        <div class="shop-grid" id="day-shops"></div>
+      </div>
+
+      <!-- Tasks -->
+      <div id="tab-tasks" class="stack hidden">
+        <div class="row between wrap-row">
+          <div class="segmented" id="task-shift" style="min-width:280px">
+            <button data-shift="morning" class="on">☀️ Morning</button>
+            <button data-shift="closing">🌙 Closing</button>
+          </div>
+          <div class="row">
+            <select id="task-shop" style="width:auto"></select>
+            <button class="btn-primary" id="add-task">+ Add task</button>
+          </div>
+        </div>
+        <div class="card" id="task-list"></div>
+        <p class="muted small">Changes apply right away to today's checklists. Past days keep the list they had, so the archive stays accurate.</p>
+      </div>
+
+      <!-- Staff -->
+      <div id="tab-staff" class="stack hidden">
+        <div class="row between">
+          <p class="muted small" style="margin:0">Each person logs in with their own 4-digit PIN.</p>
+          <button class="btn-primary" id="add-staff">+ Add staff</button>
+        </div>
+        <div class="card" id="staff-list"></div>
+      </div>
+
+      <!-- Shops -->
+      <div id="tab-shops" class="stack hidden">
+        <div class="row between">
+          <p class="muted small" style="margin:0">Shops staff can choose on their device.</p>
+          <button class="btn-primary" id="add-shop">+ Add shop</button>
+        </div>
+        <div class="card" id="shop-list"></div>
+      </div>
+    </main>
+  </section>
+
+  <dialog id="dlg">
+    <form method="dialog" id="dlg-form">
+      <div class="dlg-body stack" id="dlg-body"></div>
+      <div class="dlg-foot">
+        <button value="delete" class="btn-ghost btn-danger" id="dlg-delete" style="margin-right:auto">Delete</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/common.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>
