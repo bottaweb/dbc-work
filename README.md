@@ -7,14 +7,14 @@ Daily shift checklists for the Desserts by Clément shops. Staff log in with a P
 
 Built on Netlify (static pages + one Function), with data and photos in **Netlify Blobs**. There's no outside database.
 
-## Deploy (same steps as dbc-orders)
+## Deploy (same as dbc-orders, with no Netlify settings needed)
 
-1. Create a GitHub repo, e.g. `bottaweb/dbc-work`, and upload everything in this folder. Leave out `node_modules` and `.local-blobs`.
-2. In Netlify, go to **Add new site → Import an existing project → GitHub** and pick the repo. The build settings come from `netlify.toml`, so leave the defaults.
-3. Go to **Site configuration → Environment variables** and add:
-   - `ADMIN_PASSWORD`: the password for `/admin`
-   - `SESSION_SECRET`: a long random string, e.g. 40 random letters and numbers
-4. Under **Deploys → Trigger deploy**, deploy again so the variables take effect.
+1. Upload everything in this folder to the GitHub repo `bottaweb/dbc-work`. Leave out `node_modules` and `.local-blobs`.
+2. Connect the repo to Netlify. After that, every change on GitHub redeploys automatically.
+3. Open `/admin`. The first time, it asks you to **create your admin password**. Do this right after deploying.
+
+You can change the password anytime with the **Password** button in the admin.
+Forgot it? In Netlify, open **Blobs → checklist**, delete `config/admin`, then open `/admin` again to create a new one.
 
 ## First-time setup (in /admin)
 
@@ -42,10 +42,9 @@ Built on Netlify (static pages + one Function), with data and photos in **Netlif
 
 You can browse these in Netlify under **Blobs**.
 
-
 ## Run locally (optional)
 
 ```
 npm install
-npm run local        # http://localhost:8888 · admin password: admin123
+npm run local        # http://localhost:8888
 ```
