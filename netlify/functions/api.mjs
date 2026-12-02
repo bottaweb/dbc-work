@@ -7,9 +7,10 @@
 //                done/{date}/{loc}/{shift}/{taskId}              (one record per completed task)
 //   "photos"     {date}/{loc}/{shift}/{taskId}-{timestamp}.jpg   (proof photos)
 //
-// Environment variables (Netlify → Site configuration → Environment variables):
-//   ADMIN_PASSWORD  required — password for the admin page
-//   SESSION_SECRET  optional — long random string used to sign logins (falls back to ADMIN_PASSWORD)
+// No Netlify environment variables needed:
+//   - the admin password is created on the first visit to /admin and stored hashed in Blobs (config/admin)
+//   - the key that signs logins is generated automatically and stored in Blobs (config/secret)
+//   Forgot the admin password? Delete the "config/admin" entry in Netlify → Blobs → checklist, then open /admin again.
 
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
@@ -53,9 +54,29 @@ const slug = (s) =>
     .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || newId();
 const clean = (s, max = 500) => String(s ?? "").trim().slice(0, max);
 
-function secret() {
-  return process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
+let SECRET = "";
+function secret() { return SECRET; }
+async function loadSecret() {
+  if (SECRET) return;
+  const store = db();
+  let rec = await store.get("config/secret", { type: "json" });
+  if (!rec?.key) {
+    rec = { key: crypto.randomBytes(32).toString("base64url") };
+    await store.setJSON("config/secret", rec);
+  }
+  SECRET = rec.key;
 }
+function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
+  const hash = crypto.scryptSync(String(password), salt, 32).toString("hex");
+  return { salt, hash };
+}
+function checkPassword(password, rec) {
+  if (!rec?.salt || !rec?.hash) return false;
+  const a = Buffer.from(hashPassword(password, rec.salt).hash, "hex");
+  const b = Buffer.from(rec.hash, "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const adminToken = () => sign({ r: "admin", exp: Date.now() + ADMIN_SESSION_DAYS * 864e5 });
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const mac = crypto.createHmac("sha256", secret()).update(body).digest("base64url");
@@ -178,20 +199,42 @@ async function staffLogin(req) {
   if (!(person.locationIds || []).includes(loc.id)) {
     return fail(`${person.name} is not set up for ${loc.name}`, 403);
   }
-  if (!secret()) return fail("Server not configured: set ADMIN_PASSWORD in Netlify", 500);
   const token = sign({ r: "staff", sid: person.id, name: person.name, loc: loc.id,
     exp: Date.now() + STAFF_SESSION_HOURS * 3600e3 });
   return json({ token, name: person.name, location: loc });
 }
 
+async function adminStatus() {
+  const rec = await db().get("config/admin", { type: "json" });
+  return json({ needsSetup: !rec?.hash });
+}
+
+async function adminSetup(req) {
+  const { password } = await req.json().catch(() => ({}));
+  const store = db();
+  const rec = await store.get("config/admin", { type: "json" });
+  if (rec?.hash) return fail("The admin password is already set. Log in instead.", 409);
+  if (String(password || "").length < 6) return fail("Use at least 6 characters");
+  await store.setJSON("config/admin", hashPassword(password));
+  return json({ token: adminToken() });
+}
+
 async function adminLogin(req) {
   const { password } = await req.json().catch(() => ({}));
-  const real = process.env.ADMIN_PASSWORD;
-  if (!real) return fail("ADMIN_PASSWORD is not set in Netlify environment variables", 500);
-  const a = crypto.createHash("sha256").update(String(password || "")).digest();
-  const b = crypto.createHash("sha256").update(real).digest();
-  if (!crypto.timingSafeEqual(a, b)) { await sleep(800); return fail("Wrong password", 401); }
-  return json({ token: sign({ r: "admin", exp: Date.now() + ADMIN_SESSION_DAYS * 864e5 }) });
+  const rec = await db().get("config/admin", { type: "json" });
+  if (!rec?.hash) return fail("No admin password yet — reload the page to create one", 409);
+  if (!checkPassword(password, rec)) { await sleep(800); return fail("Wrong password", 401); }
+  return json({ token: adminToken() });
+}
+
+async function adminChangePassword(req) {
+  const { current, password } = await req.json().catch(() => ({}));
+  const store = db();
+  const rec = await store.get("config/admin", { type: "json" });
+  if (!checkPassword(current, rec)) { await sleep(800); return fail("Current password is wrong", 401); }
+  if (String(password || "").length < 6) return fail("Use at least 6 characters");
+  await store.setJSON("config/admin", hashPassword(password));
+  return json({ ok: true });
 }
 
 async function staffChecklist(user, url) {
@@ -342,6 +385,7 @@ export default async (req) => {
   const method = req.method;
 
   try {
+    await loadSecret();
     // public
     if (path === "public/config" && method === "GET") {
       const cfg = await getConfig();
@@ -351,6 +395,8 @@ export default async (req) => {
       });
     }
     if (path === "login" && method === "POST") return staffLogin(req);
+    if (path === "admin/status" && method === "GET") return adminStatus();
+    if (path === "admin/setup" && method === "POST") return adminSetup(req);
     if (path === "admin/login" && method === "POST") return adminLogin(req);
 
     const user = auth(req, url);
@@ -368,6 +414,7 @@ export default async (req) => {
       if (path === "admin/config" && method === "GET") {
         return json({ ...(await getConfig()), today: todayLA() });
       }
+      if (path === "admin/password" && method === "POST") return adminChangePassword(req);
       if (path === "admin/locations" && method === "PUT") return saveLocations(req);
       if (path === "admin/staff" && method === "PUT") return saveStaff(req);
       if (path === "admin/tasks" && method === "PUT") return saveTasks(req);
