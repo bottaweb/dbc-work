@@ -22,7 +22,7 @@ function showAdmin(on) {
 function adminLogout() {
   A.token = null;
   localStorage.removeItem(LS_ADMIN);
-  showAdmin(false);
+  showLoginScreen();
 }
 const locName = (id) => A.cfg.locations.find((l) => l.id === id)?.name || id;
 const activeLocs = () => A.cfg.locations.filter((l) => l.active !== false);
@@ -388,11 +388,30 @@ async function startAdmin() {
   }
 }
 
+let setupMode = false;
+async function showLoginScreen() {
+  showAdmin(false);
+  try {
+    const { needsSetup } = await api("admin/status");
+    setupMode = needsSetup;
+  } catch (e) { $("#admin-error").textContent = e.message; }
+  $("#setup-intro").classList.toggle("hidden", !setupMode);
+  $("#pw2-wrap").classList.toggle("hidden", !setupMode);
+  $("#login-btn").textContent = setupMode ? "Create password" : "Log in";
+  $("#admin-pw").autocomplete = setupMode ? "new-password" : "current-password";
+}
+
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("#admin-error").textContent = "";
+  const password = $("#admin-pw").value;
+  if (setupMode && password !== $("#admin-pw2").value) {
+    $("#admin-error").textContent = "The two passwords don't match";
+    return;
+  }
   try {
-    const { token } = await api("admin/login", { method: "POST", body: { password: $("#admin-pw").value } });
+    const { token } = await api(setupMode ? "admin/setup" : "admin/login", { method: "POST", body: { password } });
+    $("#admin-pw2").value = "";
     A.token = token;
     localStorage.setItem(LS_ADMIN, token);
     $("#admin-pw").value = "";
@@ -420,4 +439,16 @@ setInterval(() => {
   if (A.token && A.date === A.today && !$("#tab-report").classList.contains("hidden") && !$("#dlg").open) loadDay();
 }, 120e3);
 
-if (A.token) startAdmin(); else showAdmin(false);
+$("#admin-password").onclick = () => openDialog({
+  html: `<h2>Change admin password</h2>
+    <label class="field"><span>Current password</span><input type="password" id="f-cur" autocomplete="current-password" required></label>
+    <label class="field"><span>New password</span><input type="password" id="f-new" autocomplete="new-password" required></label>
+    <label class="field"><span>New password again</span><input type="password" id="f-new2" autocomplete="new-password" required></label>`,
+  onSave: async () => {
+    if ($("#f-new").value !== $("#f-new2").value) { toast("The new passwords don't match"); return false; }
+    await call("admin/password", { method: "POST", body: { current: $("#f-cur").value, password: $("#f-new").value } });
+    toast("Password changed");
+  },
+});
+
+if (A.token) startAdmin(); else showLoginScreen();

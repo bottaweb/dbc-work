@@ -15,8 +15,13 @@
       <div class="sub">Checklist admin</div>
     </div>
     <form class="card stack" id="login-form">
+      <div id="setup-intro" class="hidden">
+        <h2>Create your admin password</h2>
+        <p class="muted small">First time here. Choose the password you'll use to open this admin page.</p>
+      </div>
       <label class="field"><span>Admin password</span><input type="password" id="admin-pw" autocomplete="current-password" required></label>
-      <button class="btn-primary btn-block">Log in</button>
+      <label class="field hidden" id="pw2-wrap"><span>Type it again</span><input type="password" id="admin-pw2" autocomplete="new-password"></label>
+      <button class="btn-primary btn-block" id="login-btn">Log in</button>
       <div class="error" id="admin-error"></div>
     </form>
   </section>
@@ -33,6 +38,7 @@
           <button data-tab="tasks">Tasks</button>
           <button data-tab="staff">Staff</button>
           <button data-tab="shops">Shops</button>
+          <button id="admin-password" class="btn-ghost">Password</button>
           <button id="admin-logout" class="btn-ghost">Log out</button>
         </nav>
       </div>
