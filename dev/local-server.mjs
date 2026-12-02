@@ -7,7 +7,6 @@ import { BlobsServer } from "@netlify/blobs/server";
 import { setEnvironmentContext } from "@netlify/blobs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-process.env.ADMIN_PASSWORD ||= "admin123";
 
 const blobs = new BlobsServer({ directory: path.join(root, ".local-blobs"), token: "local", port: 0 });
 const { port: bport } = await blobs.start();
@@ -40,4 +39,4 @@ http.createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end("Not found");
   }
-}).listen(PORT, () => console.log(`Local: http://localhost:${PORT}  (admin password: ${process.env.ADMIN_PASSWORD})`));
+}).listen(PORT, () => console.log(`Local: http://localhost:${PORT}`));
